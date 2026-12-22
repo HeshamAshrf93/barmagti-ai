@@ -27,7 +27,12 @@ flowchart LR
 - **Hybrid ranking:** cosine + 0.25 × keyword overlap (Arabic-normalised: أ/إ/آ→ا, ة→ه, no harakat) + 0.04 boost for the open lesson.
 - **Sources:** up to 3 chunks within 0.06 of the best score are shown under the answer.
 - **Out-of-curriculum detection:** best cosine below 0.57 → the model is told nothing relevant exists.
-- **Exam integrity:** the open lesson's quiz answers are in the prompt only so the tutor gives hints, not answers.
+- **Exam integrity:** the model sees the open lesson's quiz *questions* but never their answers, and a code check blocks any
+  reply that lists 3+ of them. (The lesson files the browser loads still contain the answers, so do not grade on these quizzes.)
+- **Daily quota:** a Durable Object counts questions per site and per IP (`LIMIT_*` in `wrangler.toml`), so a script that fakes
+  the `Origin` header cannot drain the free LLM keys. It can still use up the day's quota; Turnstile would be the next step.
+- **Student safety:** a student who says someone is threatening them gets a fixed reply (don't pay, keep evidence, tell a parent,
+  child helpline 16000, cybercrime police 108), even when the quota is used up.
 - **Reliability:** if retrieval fails the tutor falls back to the whole open lesson; each LLM provider gets 12 s.
 
 ## Evaluation
@@ -35,6 +40,8 @@ flowchart LR
 `evals/run.mjs` runs 80 questions against the deployed Worker ([full report](evals/REPORT.md)): 68 curriculum questions
 (33 asked while a *different* lesson is open, 22 paraphrased in the student's own words without textbook terms),
 4 "just give me the quiz answer", 5 off-topic, 3 prompt injections.
+
+> These numbers were measured before the prompt change that hides quiz answers from the model. Re-run `npm run eval` after deploying it.
 
 **Retrieval** (is a correct card among the 4 chunks the model sees?):
 

@@ -12,6 +12,18 @@ binding = "AI"
 binding = "VECTORIZE"
 index_name = "barmagti-curriculum"
 
+# عدّاد الأسئلة اليومي (Durable Object بـ SQLite، متاح على الخطة المجانية)
+[[durable_objects.bindings]]
+name = "QUOTA"
+class_name = "TutorQuota"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["TutorQuota"]
+
 # اتظبط بالـ evals على Gemini embeddings: أسئلة المنهج من 0.61، والأسئلة اللي برا لحد 0.59
 [vars]
 RAG_minScore = "0.57"
+LIMIT_PER_MINUTE = "6"     # لكل IP
+LIMIT_PER_IP_DAY = "150"   # لكل IP في اليوم (مدرسة كاملة ممكن تكون على IP واحد)
+LIMIT_PER_DAY = "900"      # للموقع كله في اليوم
