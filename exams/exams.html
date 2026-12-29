@@ -209,9 +209,11 @@ function codeBox(q, val, { practice, change, solved }) {
   const ed = editor(val, change);
   const go = el('button', { className: 'btn pri', type: 'button' }, practice ? 'شغّل واتأكد' : 'شغّل الكود');
   const help = el('button', { className: 'btn', type: 'button' }, 'ساعدني');
-  const all = q.h.length + (practice ? 1 : 0);
+  const demo = !practice && D.code.find(l => l.n === q.k);
+  const all = q.h.length + (practice || demo ? 1 : 0), at = demo ? 1 : 0;
   help.onclick = () => {
-    if (shown < q.h.length) hints.append(hintBox(q.h[shown], shown, q.h.length));
+    if (demo && !shown) hints.append(el('div', { className: 'hint' }, el('b', {}, `مثال من درس ${demo.n}: `), demo.tip, el('pre', { tabIndex: 0 }, demo.demo)));
+    else if (shown - at < q.h.length) hints.append(hintBox(q.h[shown - at], shown - at, q.h.length));
     else hints.append(el('div', { className: 'hint' }, el('b', {}, 'الحل:'), el('pre', { tabIndex: 0 }, q.r), el('div', { style: 'margin-top:8px' }, q.e), el('div', { className: 'mid' }, 'اقراه وافهمه، وبعدين اكتبه بنفسك وشغّله.')));
     shown++; hints.lastChild.scrollIntoView({ block: 'nearest' });
     help.textContent = shown === q.h.length && practice ? 'وريني الحل' : 'ساعدني تاني'; if (shown >= all) help.hidden = true;
