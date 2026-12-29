@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#12161f">
+<title>الشرح والمذاكرة: برمجتي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#12161f;--panel:#171c27;--panel-2:#1e2432;--line:#2a3142;--edge:#5f6a85;--amber:#f2a93b;--teal:#3fb8a6;--red:#ff8a6b;--hi:#f4f1ea;--mid:#b6bccd}
+*{box-sizing:border-box}
+html{scroll-padding:90px}
+body{margin:0;background:var(--ink);color:var(--hi);font:400 17px/1.75 Cairo,Tahoma,sans-serif;min-height:100vh}
+button,input{font:inherit}
+[hidden]{display:none!important}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 120px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+a{color:var(--amber)}
+.back{display:inline-block;padding:9px 0;font-weight:700;text-decoration:none}
+h1{font-size:27px;line-height:1.4;margin:0 0 6px;font-weight:900;text-wrap:balance}
+h2{font-size:20px;margin:30px 0 10px;font-weight:700}
+h1:focus,h2:focus{outline:none}
+p{margin:0 0 12px}.mid{color:var(--mid)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.models{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.model{text-align:right;background:var(--panel);border:1px solid var(--line);color:var(--hi);border-radius:12px;padding:13px 15px;cursor:pointer}
+.model:hover{border-color:var(--amber)}
+.model b,.model span{display:block}.model span{font-size:14.5px;color:var(--mid)}.model .done{color:var(--teal);font-weight:700}.model .cur{color:var(--amber);font-weight:700}
+.final .model{border-color:#8a6a2c}
+
+.link{background:none;border:0;color:var(--amber);font-weight:700;cursor:pointer;padding:9px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;min-height:48px;border-radius:11px;border:1.5px solid var(--edge);background:none;color:var(--hi);font-weight:700;cursor:pointer;padding:8px 16px}
+.btn.pri{background:var(--amber);border-color:var(--amber);color:#1b1405}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.acts .btn{flex:1 1 140px}
+.rows{list-style:none;padding:0;margin:0}.rows a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 4px;border-bottom:1px solid var(--line);color:var(--hi);text-decoration:none}
+.rows a:hover b{color:var(--amber)}.rows span{color:var(--mid);font-size:14.5px;white-space:nowrap}.rows .ok{color:var(--teal);font-weight:700}
+.ltr{direction:ltr;unicode-bidi:isolate}
+article{font-size:18px;line-height:1.9}article ul{padding-right:22px;margin:0 0 14px}article li{margin-bottom:5px}
+.tw{overflow-x:auto;margin:14px 0}table{border-collapse:collapse;width:100%;font-size:16.5px;line-height:1.6}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:right;vertical-align:top}th{color:var(--amber);font-weight:700}td:first-child{font-weight:700}
+pre{direction:ltr;text-align:left;background:#0c0f16;border:1px solid var(--line);border-radius:10px;padding:13px 15px;overflow-x:auto;font:400 15.5px/1.75 'IBM Plex Mono',Consolas,monospace;margin:10px 0 16px}
+.ex{background:var(--panel);border-radius:12px;padding:12px 16px;margin:14px 0}.ex b{color:var(--teal)}
+.ex pre{margin:8px 0 6px}.ex .tw{margin:6px 0}
+.warn{background:#2b2618;border:1px solid #8a6a2c;border-radius:12px;padding:12px 16px;margin:16px 0}.warn b{color:var(--amber)}
+fieldset{border:0;padding:0;margin:0 0 24px;min-width:0}legend{padding:0;font-weight:700;font-size:17.5px;line-height:1.7;white-space:pre-line}
+.o{display:block;width:100%;text-align:right;margin-top:8px;padding:11px 14px;background:var(--panel);border:1.5px solid var(--edge);border-radius:11px;color:var(--hi);cursor:pointer}
+.o:disabled{cursor:default;opacity:1}.o.y{border-color:var(--teal);background:#17302d}.o.n{border-color:var(--red);background:#33201b}
+.fb{margin-top:9px;white-space:pre-line}
+.card{display:flex;flex-direction:column;justify-content:center;align-items:center;width:100%;min-height:270px;text-align:center;background:var(--panel);border:1.5px solid var(--edge);border-radius:18px;color:var(--hi);cursor:pointer;padding:24px 20px;margin:16px 0}
+.card b{font-size:25px;line-height:1.5}.card .en{color:var(--mid);font-size:17px;direction:ltr;margin-top:4px}.card .d{font-size:19px;line-height:1.8;margin-top:16px;padding-top:16px;border-top:1px solid var(--line);width:100%}.card .tap{color:var(--amber);margin-top:18px;font-weight:700}
+.bar{height:7px;border-radius:9px;background:var(--line);overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--teal)}
+.player{position:sticky;top:0;z-index:3;background:var(--ink);padding:10px 0;margin-bottom:8px}
+.player>div{display:flex;gap:8px;align-items:center}.player .btn{min-height:46px;padding:6px 12px}.player .main{flex:1}
+.player p{margin:6px 0 0;font-size:15px}
+.talk{outline:2px solid var(--amber);outline-offset:7px;border-radius:6px}
+.sum li{margin-bottom:7px}
+@media print{body{background:#fff;color:#000;font-size:12pt}.np{display:none!important}.wrap{max-width:none;padding:0}h1,h2,h3,b,.mid{color:#000!important}pre{background:#fff;border-color:#999;color:#000;break-inside:avoid;white-space:pre-wrap}section{break-inside:avoid-page}}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><p>بنحمّل الشرح…</p></main>
+<noscript>لازم تشغّل JavaScript علشان الصفحة تشتغل.</noscript>
+<script src="study-data.js"></script>
+<script>
+(() => {
+const D = window.STUDY, app = document.getElementById('app'), KEY = 'barmagti_study_v1';
+if (!D) { app.textContent = 'الشرح ماتحمّلش. اعمل تحديث للصفحة.'; return; }
+let mem = {};
+const st = () => { let s = mem; try { s = JSON.parse(localStorage.getItem(KEY)) || mem; } catch {} return { done: s.done || {}, know: s.know || {} }; };
+const save = s => { mem = s; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+const hasAr = s => /[\u0600-\u06ff]/.test(s);
+function el(tag, props = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k in n ? n[k] = v : n.setAttribute(k, v);
+  n.append(...kids.filter(k => k != null && k !== false)); return n;
+}
+const txt = (s, tag = 'span', cls = '') => el(tag, { className: (cls + (hasAr(s) ? '' : ' ltr')).trim() }, s);
+const link = (href, t, cls = 'btn') => el('a', { className: cls, href }, t);
+function show(title, ...kids) { document.title = title + ' | برمجتي'; app.replaceChildren(...kids.filter(Boolean)); scrollTo(0, 0); const h = app.querySelector('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+const back = (href, t) => el('header', { className: 'np' }, link(href, '→ ' + t, 'back'));
+const units = D.g.flatMap(g => g.u), group = u => D.g.find(g => g.u.includes(u));
+const cid = (u, i, j) => `${u.n}-${i}-${j}`;
+const cards = us => us.flatMap(u => u.l.flatMap((l, i) => l.c.map((c, j) => ({ id: cid(u, i, j), c, u }))));
+
+function home() {
+  const s = st();
+  show('الشرح والمذاكرة', back('./', 'ارجع للمنصة'), el('h1', {}, 'الشرح والمذاكرة'),
+    el('p', { className: 'mid' }, 'ابدأ بشرح الوحدات، وبعدين راجع الملخص، وثبّت المصطلحات بالكروت، وفي الآخر امتحن نفسك.'),
+    ...D.g.map(g => { const c = cards(g.u), k = c.filter(x => s.know[x.id]).length;
+      return el('section', {}, el('h2', {}, g.t),
+        el('ul', { className: 'rows' }, ...g.u.map(u => { const d = u.l.filter((_, i) => s.done[`${u.n}-${i + 1}`]).length;
+          return el('li', {}, el('a', { href: '#u' + u.n }, el('b', {}, `${u.n}. ${u.t}`), el('span', { className: d === u.l.length ? 'ok' : '' }, d === u.l.length ? 'خلصت ✓' : d ? `${d} من ${u.l.length}` : many(u.l.length)))); })),
+        el('div', { className: 'acts' }, link('#s' + g.id[1], 'ملخص الـ 3 وحدات'), link('#c' + g.id[1], k ? `كروت المذاكرة (${k} من ${c.length})` : `كروت المذاكرة (${c.length})`), link(`exams.html#${g.id}-1`, 'امتحن نفسك'))); }));
+}
+function unit(u) {
+  const s = st(), g = group(u), next = u.l.findIndex((_, i) => !s.done[`${u.n}-${i + 1}`]);
+  show(`الوحدة ${u.n}`, back('#', 'كل الوحدات'), el('h1', {}, `الوحدة ${u.n}: ${u.t}`), el('p', { style: 'font-size:18px' }, u.i),
+    el('div', { className: 'acts' }, link(`#u${u.n}-${(next < 0 ? 0 : next) + 1}`, next < 0 ? 'راجع من الأول' : next ? 'كمّل من مكانك' : 'ابدأ الشرح', 'btn pri')),
+    el('ul', { className: 'rows' }, ...u.l.map((l, i) => el('li', {}, el('a', { href: `#u${u.n}-${i + 1}` }, el('b', {}, `${i + 1}. ${l.t}`), s.done[`${u.n}-${i + 1}`] ? el('span', { className: 'ok' }, 'خلصته ✓') : null)))),
+    el('div', { className: 'acts' }, link('#s' + g.id[1], 'ملخص ' + g.t)));
+}
+const pre = a => el('pre', { tabIndex: 0 }, a.join('\n'));
+const many = n => n === 2 ? 'درسين' : `${n} دروس`;
+function blocks(b, refs = []) {
+  const out = []; let box = null;      // المعادلات اللي بعد المثال تدخل جوه نفس الصندوق
+  for (const x of b) { const n = block(x); refs.push(n); if (box && ['f', 'c', 't'].includes(x[0])) box.append(n); else { out.push(n); box = x[0] === 'ex' ? n : null; } }
+  return out;
+}
+function block([k, v]) {
+  return ( k === 'p' ? el('p', {}, v)
+    : k === 'ul' ? el('ul', {}, ...v.map(x => el('li', {}, x)))
+    : k === 't' ? el('div', { className: 'tw', tabIndex: 0, role: 'region', 'aria-label': 'جدول' }, el('table', {}, el('thead', {}, el('tr', {}, ...v[0].map(c => el('th', { scope: 'col' }, c)))), el('tbody', {}, ...v.slice(1).map(r => el('tr', {}, ...r.map(c => el('td', {}, c ? txt(c) : '')))))))
+    : k === 'ex' ? el('div', { className: 'ex' }, el('b', {}, 'مثال: '), v)
+    : k === 'w' ? el('div', { className: 'warn' }, el('b', {}, 'خد بالك: '), v)
+    : pre(v));
+}
+function quiz(q, i) {
+  const fb = el('div', { className: 'fb', role: 'status' });
+  const os = q.o.map((o, j) => el('button', { type: 'button', className: 'o', onclick: () => {
+    os.forEach((b, k) => { b.disabled = true; if (k === q.a) b.classList.add('y'); }); if (j !== q.a) os[j].classList.add('n');
+    fb.replaceChildren(el('b', { style: `color:var(--${j === q.a ? 'teal' : 'red'})` }, j === q.a ? 'صح. ' : 'مش دي. '), q.e);
+  } }, txt(o)));
+  return el('fieldset', {}, el('legend', {}, `${i + 1}. ${q.q}`), q.c ? el('pre', { tabIndex: 0 }, q.c) : null, ...os, fb);
+}
+function lesson(u, i) {
+  const l = u.l[i], id = `${u.n}-${i + 1}`, un = units[units.indexOf(u) + 1], g = group(u);
+  const last = i === u.l.length - 1, to = !last ? `#u${u.n}-${i + 2}` : g.u.includes(un) ? `#u${un.n}` : '#s' + g.id[1];
+  const refs = [], body = blocks(l.b, refs), h1 = el('h1', {}, l.t);
+  show(l.t, back('#u' + u.n, `الوحدة ${u.n}`), el('p', { className: 'mid', style: 'margin:0' }, `درس ${i + 1} من ${u.l.length}`), h1, player(u, i, refs, h1),
+    el('article', {}, ...body),
+    el('h2', {}, 'الخلاصة'), sumList(l.s),
+    el('h2', {}, 'اتأكد إنك فهمت'), ...l.q.map(quiz),
+    u.n === 12 && i ? el('p', {}, link('exams.html#code', 'جرّب تكتب كود الدرس ده بنفسك', 'link')) : null,
+    el('div', { className: 'acts' }, el('button', { className: 'btn pri', onclick: () => { const s = st(); s.done[id] = 1; save(s); location.hash = to; } }, !last ? 'فهمته، الدرس اللي بعده' : g.u.includes(un) ? 'خلصت الوحدة، اللي بعدها' : 'خلصت، افتح الملخص'),
+      i ? link(`#u${u.n}-${i}`, 'الدرس اللي فات') : null));
+}
+/* ===== صوت المعيد ===== */
+let files = null, stopNow = () => {};
+const ready = fetch('audio/study/index.json').then(r => r.ok ? r.json() : []).catch(() => []).then(a => files = new Set(a));
+const voice = () => { const v = window.speechSynthesis ? speechSynthesis.getVoices().filter(x => /^ar/i.test(x.lang)) : []; return v.find(x => /shakir/i.test(x.name)) || v.find(x => /EG/i.test(x.lang)) || v[0]; };
+if (window.speechSynthesis) speechSynthesis.getVoices();
+function player(u, i, refs, title) {
+  const seg = u.l[i].v, name = n => `s${u.n}-${i + 1}-${String(n).padStart(2, '0')}.mp3`;
+  const au = new Audio(), next = new Audio(); let n = 0, on = false, run = 0, rate = 1, lit = null;
+  const main = el('button', { className: 'btn pri main', type: 'button' }, '▶ اسمع الشرح');
+  const speed = el('button', { className: 'btn', type: 'button', 'aria-label': 'سرعة الصوت' }, '1x');
+  const prev = el('button', { className: 'btn', type: 'button', 'aria-label': 'الجملة اللي فاتت', onclick: () => go(n - 1) }, '⏮'), fwd = el('button', { className: 'btn', type: 'button', 'aria-label': 'الجملة اللي بعدها', onclick: () => go(n + 1) }, '⏭');
+  const msg = el('p', { role: 'status', hidden: true }), fill = el('i');
+  const label = () => { main.textContent = on ? '⏸ وقّف' : n ? '▶ كمّل الشرح' : '▶ اسمع الشرح'; fill.style.width = n / seg.length * 100 + '%'; };
+  const hush = () => { run++; au.pause(); if (window.speechSynthesis) speechSynthesis.cancel(); };
+  const light = x => { if (lit) lit.classList.remove('talk'); lit = x; if (x) { x.classList.add('talk'); const b = x.getBoundingClientRect(); if (b.top < 110 || b.bottom > innerHeight - 20) scrollTo({ top: scrollY + b.top - 130, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } };
+  function stop() { on = false; hush(); light(null); label(); }
+  function go(k) { n = Math.max(0, Math.min(k, seg.length - 1)); if (on) say(); else label(); }
+  async function say() {
+    hush(); const me = run; on = true; msg.hidden = true; label(); await ready; if (me !== run) return;
+    const [j, t] = seg[n]; light(j === -1 ? title : refs[j] || null);
+    const done = () => { if (me !== run) return; if (n + 1 < seg.length) { n++; say(); } else { n = 0; stop(); } };
+    const fail = m => { if (me !== run) return; stop(); msg.textContent = m; msg.hidden = false; };
+    if (files.has(name(n))) {
+      au.src = 'audio/study/' + name(n); au.playbackRate = rate; au.onended = done; au.onerror = () => fail('الصوت ماتحمّلش. اتأكد من النت وجرّب تاني.');
+      if (files.has(name(n + 1))) next.src = 'audio/study/' + name(n + 1);
+      au.play().catch(() => fail('المتصفح وقّف الصوت. دوس تشغيل تاني.'));
+      return;
+    }
+    const v = voice(); if (!v) return fail('صوت المعيد لسه بيتجهز، والمتصفح ده مفيهوش صوت عربي. تقدر تقرا الشرح دلوقتي.');
+    const s = new SpeechSynthesisUtterance(t); s.voice = v; s.lang = v.lang; s.rate = rate; s.onend = done; s.onerror = e => { if (!/cancel|interrupt/.test(e.error)) fail('الصوت وقف. دوس تشغيل تاني.'); };
+    speechSynthesis.speak(s);
+  }
+  main.onclick = () => on ? stop() : say();
+  speed.onclick = () => { rate = rate === 1 ? 1.25 : rate === 1.25 ? .85 : 1; speed.textContent = rate + 'x'; au.playbackRate = rate; if (on && !files?.has(name(n))) say(); };
+  stopNow = stop;
+  return el('div', { className: 'player np' }, el('div', {}, main, prev, fwd, speed), el('div', { className: 'bar' }, fill), msg);
+}
+function sumList(s) {
+  const out = []; for (const [k, v] of s) k === 'p' ? (out.at(-1)?.tagName === 'UL' ? out.at(-1) : out[out.push(el('ul', { className: 'sum' })) - 1]).append(el('li', {}, v)) : (out.at(-1)?.tagName === 'PRE' ? out.at(-1).append('\n' + v) : out.push(el('pre', { tabIndex: 0 }, v)));
+  return el('div', {}, ...out);
+}
+function summary(g) {
+  show('ملخص ' + g.t, back('#', 'كل الوحدات'), el('h1', {}, 'ملخص ' + g.t),
+    el('div', { className: 'acts np' }, el('button', { className: 'btn', onclick: () => print() }, 'اطبع الملخص'), link('#c' + g.id[1], 'كروت المذاكرة')),
+    ...g.u.flatMap(u => [el('h2', { style: 'font-size:23px' }, `الوحدة ${u.n}: ${u.t}`), ...u.l.map((l, i) => el('section', {}, el('h3', { style: 'margin:16px 0 6px;font-size:18px' }, el('a', { href: `#u${u.n}-${i + 1}`, style: 'color:inherit;text-decoration:none' }, l.t)), sumList(l.s)))]),
+    el('div', { className: 'acts np' }, link(`exams.html#${g.id}-1`, 'امتحن نفسك على ' + g.t, 'btn pri')));
+}
+function study(g) {
+  const all = cards(g.u); let s = st(), q = all.filter(x => !s.know[x.id]);
+  const ans = ok => { const x = q.shift(); if (ok) { s = st(); s.know[x.id] = 1; save(s); } else q.splice(Math.min(4, q.length), 0, x); draw(false); };
+  function draw(open) {
+    const k = all.length - q.length, fill = el('i'); fill.style.width = k / all.length * 100 + '%';
+    const head = [back('#', 'كل الوحدات'), el('h1', {}, 'كروت ' + g.t), el('div', {}, `حفظت ${k} من ${all.length}`), el('div', { className: 'bar' }, fill)];
+    const reset = el('button', { className: 'link', onclick: () => { s = st(); all.forEach(x => delete s.know[x.id]); save(s); q = [...all]; draw(false); } }, 'ابدأ من الأول');
+    if (!q.length) return show('كروت المذاكرة', ...head, el('p', { style: 'font-size:19px;margin-top:18px' }, 'خلصت كل الكروت. جاهز للامتحان؟'), el('div', { className: 'acts' }, link(`exams.html#${g.id}-1`, 'ادخل الامتحان', 'btn pri'), link('#s' + g.id[1], 'راجع الملخص')), reset);
+    const { c, u } = q[0];
+    const card = el('button', { className: 'card', 'aria-expanded': String(open), onclick: () => draw(!open) }, txt(c[0], 'b'), c[1] ? el('span', { className: 'en' }, c[1]) : null, open ? el('span', { className: 'd' }, c[2]) : el('span', { className: 'tap' }, 'قول الإجابة في سرك، وبعدين دوس'));
+    show('كروت المذاكرة', ...head, card,
+      el('div', { className: 'acts' }, ...(open ? [el('button', { className: 'btn pri', onclick: () => ans(true) }, 'عارفها'), el('button', { className: 'btn', onclick: () => ans(false) }, 'لسه، هاتها تاني')] : [])),
+      el('p', { className: 'mid' }, `من الوحدة ${u.n}: ${u.t}`), k ? reset : null);
+    if (open) app.querySelector('.btn.pri').focus({ preventScroll: true }); else card.focus({ preventScroll: true });
+  }
+  draw(false);
+}
+function route() {
+  stopNow(); stopNow = () => {};
+  const m = /^#([usc])(\d+)(?:-(\d+))?$/.exec(location.hash);
+  if (m && m[1] === 'u') { const u = units.find(x => x.n === +m[2]); if (u) return m[3] && u.l[m[3] - 1] ? lesson(u, m[3] - 1) : unit(u); }
+  const g = m && D.g[m[2] - 1]; g && m[1] === 's' ? summary(g) : g && m[1] === 'c' ? study(g) : home();
+}
+addEventListener('hashchange', route); addEventListener('pagehide', () => stopNow()); route();
+})();
+</script>
+</body>
+</html>
