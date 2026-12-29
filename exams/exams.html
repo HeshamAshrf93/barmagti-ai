@@ -57,6 +57,21 @@ pre{direction:ltr;text-align:left;background:#0c0f16;border:1px solid var(--line
 .ans{margin:10px 0 0}.ans b{margin-left:6px}.no b{color:var(--red)}.ok b{color:var(--teal)}
 .ans .ltr,.why .ltr{display:inline-block}.why .ltr{display:block;text-align:right}
 .why{margin-top:10px;background:var(--panel);border-radius:10px;padding:11px 14px;color:var(--hi)}
+.big{display:block;width:100%;text-align:right;background:#2b2618;border:1.5px solid var(--amber);color:var(--hi);border-radius:14px;padding:16px 18px;cursor:pointer;margin:18px 0 6px}
+.big b{display:block;font-size:20px}.big span{color:var(--mid)}
+.ed{display:flex;direction:ltr;background:#0c0f16;border:1.5px solid var(--edge);border-radius:0 0 10px 10px;overflow:hidden}
+.ed:focus-within{border-color:var(--amber)}
+.ed pre,.ed textarea{margin:0;border:0;border-radius:0;padding:12px 0;font:400 16px/26px 'IBM Plex Mono',Consolas,monospace;background:none}
+.ed pre{flex:none;padding:12px 9px;text-align:right;color:#8a93a8;user-select:none;overflow:hidden;border-right:1px solid var(--line)}
+.ed textarea{flex:1;min-width:0;resize:none;color:var(--hi);padding:12px;white-space:pre;overflow-x:auto;outline:none;caret-color:var(--amber);tab-size:4}
+.keys{display:flex;direction:ltr;flex-wrap:wrap;gap:5px;background:var(--panel-2);border:1.5px solid var(--edge);border-bottom:0;border-radius:10px 10px 0 0;padding:7px;margin-top:12px}
+.keys button{min-width:40px;height:40px;padding:0 9px;border-radius:8px;border:1px solid var(--edge);background:var(--panel);color:var(--hi);cursor:pointer;font:600 16px 'IBM Plex Mono',Consolas,monospace}
+.keys .w{direction:rtl;font-family:Cairo,sans-serif;font-size:14.5px}
+.lab{font-weight:700;margin:14px 0 6px}.lab+pre{margin-top:0}
+.msg{border-radius:10px;padding:11px 14px;margin-top:12px;white-space:pre-line;background:var(--panel);border:1.5px solid var(--edge)}
+.msg.good{border-color:var(--teal)}.msg.bad{border-color:var(--red)}
+.hint{background:#22271f;border-radius:10px;padding:10px 14px;margin-top:9px}.hint pre{margin-top:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 dialog{background:var(--panel);color:var(--hi);border:1px solid var(--edge);border-radius:14px;max-width:420px;width:calc(100% - 32px);padding:22px}
 dialog::backdrop{background:#000a}dialog div{display:flex;gap:10px;margin-top:16px}
 @media (prefers-reduced-motion:no-preference){.bar i{transition:width .2s}}
@@ -74,7 +89,7 @@ if (!D) { app.textContent = 'الأسئلة ماتحمّلتش. اعمل تحد�
 let mem = {};
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || mem; } catch { return mem; } };
 const save = s => { mem = s; try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
-const st = () => ({ best: {}, cur: {}, ...load() });
+const st = () => { const s = load() || {}; return { best: s.best || {}, cur: s.cur || {}, code: s.code || {} }; };
 const hasAr = s => /[\u0600-\u06ff]/.test(s);
 function el(tag, props = {}, ...kids) {
   const n = document.createElement(tag);
@@ -84,6 +99,157 @@ function el(tag, props = {}, ...kids) {
 const txt = (s, tag = 'span', cls = '') => el(tag, { className: (cls + (hasAr(s) ? '' : ' ltr')).trim() }, s);
 const find = id => { const [g, m] = id.split('-'); const e = D.exams.find(x => x.id === g); return e && e.models[m - 1] && { e, m: +m, qs: e.models[m - 1] }; };
 const name = x => x.e.id === 'final' ? `المراجعة النهائية، نموذج ${x.m}` : `امتحان ${x.e.title}، نموذج ${x.m}`;
+const isCode = q => q.r !== undefined;
+
+/* ===== تشغيل بايثون ===== */
+let wk = null, wkReady = null, seq = 0;
+function boot() {
+  if (wk) return wkReady;
+  wk = window.PY_SRC ? new Worker(URL.createObjectURL(new Blob([window.PY_SRC], { type: 'text/javascript' }))) : new Worker('exams-python.js');
+  const me = wk;
+  wkReady = new Promise((ok, no) => {
+    const t = setTimeout(() => no(new Error('load')), 30000);
+    me.addEventListener('message', e => { if (e.data.ready) { clearTimeout(t); ok(); } });
+    me.onerror = () => { clearTimeout(t); no(new Error('load')); };
+  }).catch(e => { me.terminate(); if (wk === me) wk = null; throw e; });
+  return wkReady;
+}
+async function run(code) {
+  await boot();
+  const me = wk, id = ++seq;
+  return new Promise(ok => {
+    const t = setTimeout(() => { me.terminate(); if (wk === me) wk = null; ok({ out: '', err: { text: 'TIMEOUT' } }); }, 4000);
+    me.addEventListener('message', function f(e) { if (e.data.id !== id) return; clearTimeout(t); me.removeEventListener('message', f); ok(e.data); });
+    me.postMessage({ id, code });
+  });
+}
+const tidy = s => s.replace(/[ \t]+$/gm, '').replace(/\n+$/, '');
+const bare = c => c.split('\n').map(l => l.replace(/^((?:[^#'"]|'[^']*'|"[^"]*")*)#.*$/, '$1')).join('\n');
+function explain(code, err) {
+  const L1 = bare(code).split('\n'), at = i => `بص على سطر ${i + 1}: `;
+  if (code.includes('____')) return 'لسه فيه فراغ ____ ماتملاش.';
+  if (err.text === 'TIMEOUT') return 'الكود فضل يلف ومخلصش، فوقفناه. راجع شرط التكرار.';
+  if (/too much output/.test(err.text)) return 'الكود بيعرض كلام كتير جدًا. راجع التكرار.';
+  if (/Syntax|Indent|Token|bad input|parse/i.test(err.text)) {
+    for (let i = 0; i < L1.length; i++) {
+      const l = L1[i], x = l.trim(); if (!x) continue;
+      if (/[٠-٩]/.test(l)) return at(i) + 'اكتب الأرقام بالإنجليزي (1 2 3).';
+      if (/[،؛×÷]/.test(l)) return at(i) + 'فيه علامة عربي. استخدم , و * و / الإنجليزي.';
+      if (/^(if|elif|else|for|while|def)\b/.test(x) && !/:/.test(x.replace(/\[[^\]]*\]/g, ''))) return at(i) + 'السطر ده لازم ينتهي بنقطتين :';
+      if ((x.match(/'/g) || []).length % 2 && !x.includes('"')) return at(i) + "فيه علامة تنصيص ' ناقصة.";
+      if ((x.match(/\(/g) || []).length !== (x.match(/\)/g) || []).length) return at(i) + 'عدد الأقواس ( و ) مش متساوي.';
+      if (/^(if|elif)\b[^=<>!]*[^=<>!]=[^=]/.test(x)) return at(i) + 'المقارنة بتتكتب == مش =.';
+      if (/=>|=</.test(x)) return at(i) + 'علامة المقارنة معكوسة. بتتكتب >= أو <=.';
+      if (/:$/.test(x)) { const n = L1.slice(i + 1).find(z => z.trim()); if (!n || n.search(/\S/) <= l.search(/\S/)) return `السطر اللي بعد سطر ${i + 1} لازم يبدأ بـ 4 مسافات زيادة.`; }
+      else if (i) { const p = L1.slice(0, i).reverse().find(z => z.trim()); if (p && !/:$/.test(p.trim()) && l.search(/\S/) > p.search(/\S/)) return at(i) + 'فيه مسافات زيادة في أول السطر.'; }
+    }
+    return (err.line ? `بص على سطر ${err.line} أو اللي قبله: ` : '') + 'فيه حاجة مكتوبة غلط. راجع الأقواس وعلامات التنصيص والمسافات.';
+  }
+  const w = err.line ? `بص على سطر ${err.line}: ` : '';
+  const nm = /name '([^']+)' is not defined/.exec(err.text);
+  if (nm) return w + `\u2068${nm[1]}\u2069 مش متعرّف. لو نص حطه بين علامتين تنصيص، ولو متغير أو أمر اتأكد من الحروف.`;
+  if (/IndexError/.test(err.text)) return w + 'بتطلب عنصر مش موجود في القائمة. افتكر إن العد بيبدأ من 0.';
+  if (/ZeroDivision/.test(err.text)) return w + 'مينفعش القسمة على صفر.';
+  if (/argument/.test(err.text)) return w + 'عدد القيم اللي بين القوسين مش مظبوط.';
+  if (/TypeError/.test(err.text)) return w + 'بتخلط نوعين مختلفين، زي نص ورقم.';
+  return w + 'فيه خطأ وقف البرنامج:\n' + err.text;
+}
+const swap = (code, m) => Object.entries(m).reduce((c, [k, v]) => c.replace(new RegExp(`^${k}[ \\t]*=(?!=).*$`, 'm'), () => `${k} = ${v}`), code);
+// بيشغّل الكود، وبعدين يجرّبه بقيم تانية علشان الناتج المكتوب باليد مايعدّيش
+async function check(q, code) {
+  const a = await run(code);
+  if (a.err) return { ok: false, out: a.out, msg: explain(code, a.err) };
+  const out = tidy(a.out);
+  if (out !== tidy(q.out)) return { ok: false, out, msg: out ? 'الكود اشتغل، بس الناتج مختلف عن المطلوب.' : 'الكود اشتغل بس ماعرضش حاجة. استخدم print.' };
+  for (const [rx, m] of q.need) if (!new RegExp(rx).test(bare(code))) return { ok: false, out, msg: 'الناتج صح. ' + m };
+  for (const m of q.sw) {
+    const [x, y] = [await run(swap(code, m)), await run(swap(q.r, m))];
+    if (x.err || tidy(x.out) !== tidy(y.out)) return { ok: false, out, msg: `الناتج صح للقيمة دي بس. لما جرّبنا \u2066${Object.entries(m).map(([k, v]) => k + ' = ' + v).join(' , ')}\u2069 طلع غلط.\nسيب السطر الأول زي ما هو، واستخدم المتغير بدل ما تكتب الناتج بإيدك.` };
+  }
+  for (const c of q.call) {
+    const last = o => tidy(o).split('@@\n').pop(), end = `\nprint('@@')\n${c}\n`;
+    const [x, y] = [await run(code + end), await run(q.r + end)];
+    if (x.err || last(x.out) !== last(y.out)) return { ok: false, out, msg: `الناتج صح للمثال ده بس. لما جرّبنا \u2066${c}\u2069 طلع غلط.\nالمفروض ${tidy(last(y.out))}. راجع اللي جوه الدالة.` };
+  }
+  return { ok: true, out, msg: '' };
+}
+
+/* ===== محرر الكود ===== */
+function editor(val, change) {
+  const ta = el('textarea', { value: val, spellcheck: false, 'aria-label': 'محرر الكود', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', wrap: 'off', dir: 'ltr', 'aria-describedby': 'edHelp' });
+  const nums = el('pre', { 'aria-hidden': 'true' });
+  const fit = () => { const n = Math.max(ta.value.split('\n').length, 5); ta.rows = n; ta.style.height = n * 26 + 40 + 'px'; nums.textContent = Array.from({ length: n }, (_, i) => i + 1).join('\n'); };
+  const put = (t, back = 0) => { ta.focus(); const a = ta.selectionStart; ta.setRangeText(t, a, ta.selectionEnd, 'end'); if (back) ta.selectionStart = ta.selectionEnd = a + t.length - back; ta.dispatchEvent(new Event('input')); };
+  let leave = false;
+  ta.oninput = () => {
+    const f = ta.value.replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\u00a0/g, ' ');   // تنصيص الآيفون
+    if (f !== ta.value) { const p = ta.selectionStart; ta.value = f; ta.selectionStart = ta.selectionEnd = p; }
+    fit(); change(ta.value);
+  };
+  ta.onkeydown = e => {
+    if (e.isComposing) return;
+    const p = ta.selectionStart, line = ta.value.slice(ta.value.lastIndexOf('\n', p - 1) + 1, p);
+    if (e.key === 'Escape') leave = true;
+    else if (e.key === 'Tab' && !e.shiftKey && !leave) { e.preventDefault(); put('    '); }
+    else if (e.key === 'Enter' && !e.ctrlKey) { e.preventDefault(); put('\n' + /^ */.exec(line)[0] + (/:\s*$/.test(line) ? '    ' : '')); }
+    else if (e.key === 'Backspace' && p === ta.selectionEnd && line && /^( {4})+$/.test(line)) { e.preventDefault(); ta.setRangeText('', p - 4, p, 'end'); ta.dispatchEvent(new Event('input')); }
+    else if (e.key !== 'Tab') leave = false;
+  };
+  const key = (label, t, back, name) => el('button', { type: 'button', className: name ? 'w' : '', onmousedown: e => e.preventDefault(), onclick: () => put(t, back), ...(name ? {} : { 'aria-label': 'اكتب ' + label }) }, label);
+  fit();
+  return { ta, node: el('div', {},
+    el('div', { className: 'keys' }, key('4 مسافات', '    ', 0, 1), key('( )', '()', 1), key("' '", "''", 1), key('[ ]', '[]', 1), key(':', ':'), key('=', '='), ...['+', '-', '*', '/', '%', '>', '<', '_'].map(k => key(k, k))),
+    el('div', { className: 'ed' }, nums, ta),
+    el('span', { id: 'edHelp', className: 'sr' }, 'زرار Tab بيكتب 4 مسافات. للخروج من المحرر اضغط Escape وبعدين Tab.')) };
+}
+const hintBox = (h, i, n) => { const [a, ...b] = h.split('\n'), code = b.length || !hasAr(h); return el('div', { className: 'hint' }, el('b', {}, `مساعدة ${i + 1} من ${n}: `), code && !hasAr(a) ? el('pre', { tabIndex: 0 }, h) : h); };
+/* سؤال كود: practice = بيقول صح أو غلط ومعاه الحل. في الامتحان بيشغّل بس، والتصحيح عند التسليم */
+function codeBox(q, val, { practice, change, solved }) {
+  const res = el('div', { role: 'status' }), hints = el('div'); let shown = 0, busy = false;
+  const ed = editor(val, change);
+  const go = el('button', { className: 'btn pri', type: 'button' }, practice ? 'شغّل واتأكد' : 'شغّل الكود');
+  const help = el('button', { className: 'btn', type: 'button' }, 'ساعدني');
+  const all = q.h.length + (practice ? 1 : 0);
+  help.onclick = () => {
+    if (shown < q.h.length) hints.append(hintBox(q.h[shown], shown, q.h.length));
+    else hints.append(el('div', { className: 'hint' }, el('b', {}, 'الحل:'), el('pre', { tabIndex: 0 }, q.r), el('div', { style: 'margin-top:8px' }, q.e), el('div', { className: 'mid' }, 'اقراه وافهمه، وبعدين اكتبه بنفسك وشغّله.')));
+    shown++; hints.lastChild.scrollIntoView({ block: 'nearest' });
+    help.textContent = shown === q.h.length && practice ? 'وريني الحل' : 'ساعدني تاني'; if (shown >= all) help.hidden = true;
+  };
+  go.onclick = async () => {
+    if (busy) return; busy = true; go.textContent = 'بيشتغل…';
+    try {
+      const r = practice ? await check(q, ed.ta.value) : await run(ed.ta.value).then(a => ({ out: tidy(a.out), msg: a.err ? explain(ed.ta.value, a.err) : a.out ? '' : 'الكود اشتغل بس ماعرضش حاجة. استخدم print.' }));
+      res.replaceChildren(...[
+        r.out ? el('p', { className: 'lab' }, 'ناتج الكود بتاعك') : null, r.out ? el('pre', { tabIndex: 0 }, r.out) : null,
+        r.ok ? el('div', { className: 'msg good' }, el('b', {}, 'صح! '), q.e) : r.msg ? el('div', { className: 'msg bad' }, r.msg) : null].filter(Boolean));
+      if (r.ok) solved();
+    } catch { res.replaceChildren(el('div', { className: 'msg bad' }, 'مشغّل بايثون ماتحمّلش. اتأكد من النت وجرّب تاني.')); }
+    busy = false; go.textContent = practice ? 'شغّل واتأكد' : 'شغّل الكود'; res.scrollIntoView({ block: 'nearest' });
+  };
+  boot().catch(() => {});
+  return el('div', {}, el('p', { className: 'lab' }, 'الناتج المطلوب'), el('pre', { tabIndex: 0 }, q.out), ed.node,
+    el('div', { className: 'acts', style: 'margin:12px 0 0' }, go, help, el('button', { className: 'link', type: 'button', onclick: () => { ed.ta.value = q.s; ed.ta.oninput(); res.replaceChildren(); } }, 'ارجع للكود الأصلي')), res, hints);
+}
+
+function codeHome() {
+  document.title = 'تدريب الكود'; const s = st();
+  show(el('header', {}, el('a', { className: 'back', href: '#' }, '→ كل الامتحانات')),
+    el('h1', {}, 'اكتب كود بنفسك'),
+    el('p', { className: 'mid' }, 'تمارين بايثون على الوحدة 12. اكتب الكود وشغّله هنا، ولو وقفت دوس "ساعدني".'),
+    ...D.code.map(l => el('section', {}, el('h2', {}, `درس ${l.n}: ${l.title}`),
+      el('div', { className: 'hint', style: 'margin-bottom:12px' }, el('b', {}, 'مثال: '), l.tip, el('pre', { tabIndex: 0 }, l.demo)),
+      el('div', { className: 'models' }, ...l.ex.map((x, i) => { const id = `code-${l.n}-${i + 1}`; return el('button', { className: 'model', onclick: () => location.hash = id }, el('b', {}, `${i + 1}. ${x.t}`), s.code[id]?.ok ? el('span', { className: 'done' }, 'اتحل ✓') : el('span', {}, s.code[id] ? 'كمّل' : 'لسه')); })))));
+}
+function codeEx(id, l, i) {
+  const q = l.ex[i], s = st(), flat = D.code.flatMap(k => k.ex.map((_, j) => `code-${k.n}-${j + 1}`)), next = flat[flat.indexOf(id) + 1];
+  const put = o => { const z = st(); z.code[id] = { ...z.code[id], ...o }; save(z); };
+  document.title = q.t;
+  show(el('header', {}, el('a', { className: 'back', href: '#code' }, '→ كل التمارين'), el('span', { className: 'mid' }, `درس ${l.n}، تمرين ${i + 1} من ${l.ex.length}`)),
+    el('h1', { style: 'font-size:23px' }, q.t), el('p', { style: 'white-space:pre-line' }, q.q),
+    codeBox(q, s.code[id]?.c ?? q.s, { practice: true, change: c => put({ c }), solved: () => put({ ok: 1 }) }),
+    el('p', { style: 'margin-top:26px' }, next ? el('a', { className: 'back', href: '#' + next }, 'التمرين اللي بعده ←') : el('a', { className: 'back', href: '#' }, 'خلصت التمارين. ادخل على الامتحانات ←')));
+}
 const pct = (a, b) => Math.round(a / b * 100);
 const word = p => p >= 85 ? 'ممتاز' : p >= 75 ? 'جيد جدًا' : p >= 65 ? 'جيد' : p >= 50 ? 'مقبول' : 'محتاج تذاكر تاني';
 function show(...kids) { app.replaceChildren(...kids.filter(Boolean)); scrollTo(0, 0); const h = app.querySelector('h1,h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
@@ -95,12 +261,13 @@ function home() {
     el('header', {}, el('a', { className: 'back', href: './' }, '→ ارجع للدروس')),
     el('h1', {}, 'امتحانات البرمجة والذكاء الاصطناعي'),
     el('p', { className: 'mid' }, 'اختار نموذج وحله، وفي الآخر هتعرف درجتك وغلطت في إيه وليه. لو قفلت الصفحة، إجاباتك بتفضل محفوظة على الجهاز ده.'),
+    el('button', { className: 'big', onclick: () => location.hash = 'code' }, el('b', {}, 'اكتب كود بنفسك'), el('span', {}, `${D.code.reduce((n, l) => n + l.ex.length, 0)} تمرين بايثون بمساعدة خطوة بخطوة. حليت ${Object.values(s.code).filter(x => x.ok).length}.`)),
     ...D.exams.map(e => el('section', { className: e.id === 'final' ? 'final' : '' },
       el('h2', {}, e.title),
       el('div', { className: 'models' }, ...e.models.map((qs, i) => {
         const id = `${e.id}-${i + 1}`, b = s.best[id], c = s.cur[id];
         return el('button', { className: 'model', onclick: () => location.hash = id },
-          el('b', {}, 'نموذج ' + (i + 1)), el('span', {}, qs.length + ' سؤال'),
+          el('b', {}, 'نموذج ' + (i + 1)), el('span', {}, qs.length + ' سؤال' + (qs.some(isCode) ? `، منهم ${qs.filter(isCode).length} كود` : '')),
           c ? el('span', { className: 'cur' }, `كمّل: حليت ${Object.keys(c.a).length}`) : null,
           b != null ? el('span', { className: 'done' }, `أحسن نتيجة: ${b} من ${qs.length}`) : null);
       })))));
@@ -112,10 +279,17 @@ function exam(id, x) {
   const keep = () => { const z = st(); z.cur[id] = c; save(z); };
   const count = () => Object.keys(c.a).length;
   const go = i => { c.i = i; keep(); draw(); };
-  function finish() {
-    const right = x.qs.filter((q, i) => c.a[i] === q.a).length;
+  async function finish() {
+    const codes = x.qs.map((q, i) => i).filter(i => isCode(x.qs[i]) && c.a[i] !== undefined), marks = {};
+    if (codes.length) {
+      show(el('h1', {}, 'بنصحّح الكود بتاعك…'), el('p', { className: 'mid' }, 'ثواني وتظهر نتيجتك.'));
+      try { for (const i of codes) marks[i] = await check(x.qs[i], c.a[i]); }
+      catch { show(el('h1', {}, 'التصحيح ماكملش'), el('p', {}, 'مشغّل بايثون ماتحمّلش. إجاباتك محفوظة. اتأكد من النت وجرّب تاني.'), el('div', { className: 'acts' }, el('button', { className: 'btn pri', onclick: finish }, 'صحّح تاني'), el('button', { className: 'btn', onclick: draw }, 'ارجع للأسئلة'))); return; }
+      if (location.hash.slice(1) !== id) return;
+    }
+    const good = x.qs.map((q, i) => isCode(q) ? !!marks[i]?.ok : c.a[i] === q.a), right = good.filter(Boolean).length;
     const z = st(); delete z.cur[id]; z.best[id] = Math.max(z.best[id] ?? 0, right); save(z);
-    result(id, x, c.a, right);
+    result(id, x, c.a, right, good, marks);
   }
   function submit() {
     const left = n - count(), d = document.getElementById('dlg');
@@ -138,7 +312,8 @@ function exam(id, x) {
       el('h2', { style: 'margin:8px 0 0;font-size:16px' }, `سؤال ${c.i + 1} من ${n}`),
       el('p', { className: 'mid', style: 'font-size:15px;margin:0' }, D.units[q.u]),
       el('fieldset', {}, el('legend', {}, q.q), q.c ? el('pre', { tabIndex: 0 }, q.c) : null,
-        ...q.o.map((o, i) => el('label', { className: 'opt' },
+        isCode(q) ? codeBox(q, c.a[c.i] ?? q.s, { change: v => { if (v.trim() === q.s.trim()) delete c.a[c.i]; else c.a[c.i] = v; keep(); upd(); } }) : null,
+        ...(q.o || []).map((o, i) => el('label', { className: 'opt' },
           el('input', { type: 'radio', name: 'o', checked: c.a[c.i] === i, onchange: () => { c.a[c.i] = i; keep(); upd(); } }), txt(o, 'span', 't')))),
       el('div', { className: 'foot' }, el('div', {},
         el('button', { className: 'btn', disabled: c.i === 0, onclick: () => go(c.i - 1) }, 'السابق'),
@@ -148,11 +323,11 @@ function exam(id, x) {
   draw();
 }
 
-function result(id, x, a, right) {
+function result(id, x, a, right, good, marks) {
   const n = x.qs.length, p = pct(right, n), by = new Map();
-  x.qs.forEach((q, i) => { const r = by.get(q.u) || [0, 0]; r[1]++; if (a[i] === q.a) r[0]++; by.set(q.u, r); });
+  x.qs.forEach((q, i) => { const r = by.get(q.u) || [0, 0]; r[1]++; if (good[i]) r[0]++; by.set(q.u, r); });
   const weak = [...by].filter(([, r]) => r[0] / r[1] < .65).map(([u]) => D.units[u].split(':')[0]);
-  const wrong = x.qs.map((q, i) => ({ q, i })).filter(({ q, i }) => a[i] !== q.a);
+  const wrong = x.qs.map((q, i) => ({ q, i })).filter(({ i }) => !good[i]);
   const share = `نتيجتي في ${name(x)} على منصة برمجتي: ${right} من ${n} (${p}%)`;
   const again = () => { const z = st(); delete z.cur[id]; save(z); exam(id, x); };
   show(
@@ -168,12 +343,18 @@ function result(id, x, a, right) {
     el('h2', {}, wrong.length ? `الأسئلة اللي غلطت فيها (${wrong.length})` : 'مفيش ولا غلطة. برافو عليك!'),
     ...wrong.map(({ q, i }) => el('article', { className: 'rev' },
       el('h3', {}, `${i + 1}. ${q.q}`), q.c ? el('pre', { tabIndex: 0 }, q.c) : null,
-      el('p', { className: 'ans no' }, el('b', {}, 'إجابتك:'), a[i] === undefined ? 'سبتها من غير حل' : txt(q.o[a[i]])),
-      el('p', { className: 'ans ok' }, el('b', {}, 'الصح:'), txt(q.o[q.a])),
+      el('p', { className: 'ans no' }, el('b', {}, 'إجابتك:'), a[i] === undefined ? 'سبتها من غير حل' : isCode(q) ? marks[i].msg : txt(q.o[a[i]])),
+      isCode(q) && a[i] !== undefined ? el('pre', { tabIndex: 0 }, a[i]) : null,
+      el('p', { className: 'ans ok' }, el('b', {}, 'الصح:'), isCode(q) ? '' : txt(q.o[q.a])), isCode(q) ? el('pre', { tabIndex: 0 }, q.r) : null,
       el('div', { className: 'why' }, ...q.e.split('\n').map(l => txt(l, 'div'))))));
 }
 
-function route() { const id = location.hash.slice(1), x = id && find(id); x ? exam(id, x) : home(); }
+function route() {
+  const id = location.hash.slice(1), m = /^code-(\d)-(\d)$/.exec(id), l = m && D.code.find(k => k.n === +m[1]);
+  if (id === 'code') return codeHome();
+  if (l && l.ex[m[2] - 1]) return codeEx(id, l, m[2] - 1);
+  const x = id && find(id); x ? exam(id, x) : home();
+}
 addEventListener('hashchange', route); route();
 })();
 </script>
