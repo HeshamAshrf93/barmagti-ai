@@ -11,7 +11,10 @@ Static multiple-choice exams and Python coding exercises for the grade-10 Progra
 - Code runs in the browser with [Skulpt](https://skulpt.org) (MIT, bundled) in a Web Worker with a 4-second limit. Each answer is also
   re-run with other values, so printing the expected output by hand does not pass.
 
-**Install:** copy the five files next to the platform's `index.html`, then add this before its `</body>`:
+- `study.html`: 52 lessons for the 12 units explained in Egyptian Arabic (examples, common mistakes, 3 check questions each), a printable
+  summary for every 3 units, and 221 flashcards that remember what the student already knows.
+
+**Install:** copy the seven files next to the platform's `index.html`, then add this before its `</body>`:
 
 ```html
 <script src="exams-link.js" defer></script>

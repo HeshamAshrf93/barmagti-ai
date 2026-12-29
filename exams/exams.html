@@ -260,7 +260,7 @@ function home() {
   document.title = 'امتحانات برمجتي';
   const s = st();
   show(
-    el('header', {}, el('a', { className: 'back', href: './' }, '→ ارجع للدروس')),
+    el('header', {}, el('a', { className: 'back', href: './' }, '→ ارجع للدروس'), el('a', { className: 'back', href: 'study.html' }, 'الشرح والمذاكرة')),
     el('h1', {}, 'امتحانات البرمجة والذكاء الاصطناعي'),
     el('p', { className: 'mid' }, 'اختار نموذج وحله، وفي الآخر هتعرف درجتك وغلطت في إيه وليه. لو قفلت الصفحة، إجاباتك بتفضل محفوظة على الجهاز ده.'),
     el('button', { className: 'big', onclick: () => location.hash = 'code' }, el('b', {}, 'اكتب كود بنفسك'), el('span', {}, `${D.code.reduce((n, l) => n + l.ex.length, 0)} تمرين بايثون بمساعدة خطوة بخطوة. حليت ${Object.values(s.code).filter(x => x.ok).length}.`)),
