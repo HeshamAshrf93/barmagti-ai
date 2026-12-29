@@ -14,6 +14,9 @@ Static multiple-choice exams and Python coding exercises for the grade-10 Progra
 - `study.html`: 52 lessons for the 12 units explained in Egyptian Arabic (examples, common mistakes, 3 check questions each), a printable
   summary for every 3 units, and 221 flashcards that remember what the student already knows.
 
+- Voice: every lesson has a spoken script (592 sentences). The player uses `audio/study/*.mp3` when `audio/study/index.json` exists, and the
+  browser's Arabic voice otherwise.
+
 **Install:** copy the seven files next to the platform's `index.html`, then add this before its `</body>`:
 
 ```html
